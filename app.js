@@ -129,7 +129,8 @@ async function loadHome() {
   await Promise.all([
     loadAdminPanel(),
     loadPublishedExams(),
-    loadActiveAttempt()
+    loadActiveAttempt(),
+    loadHistory()
   ]);
 }
 
@@ -239,6 +240,215 @@ async function loadActiveAttempt() {
   notice.append(text, button);
   area.append(notice);
 }
+
+let examHistory = [];
+
+async function loadHistory() {
+  const historyList = document.querySelector("#history-list");
+  historyList.textContent = "Carregando histórico...";
+
+  const { data, error } = await db.rpc("get_my_exam_history");
+
+  if (error) {
+    historyList.textContent =
+      "Não foi possível carregar o histórico: " + error.message;
+    return;
+  }
+
+  examHistory = data || [];
+  populateHistoryFilter();
+  renderHistory();
+}
+
+function populateHistoryFilter() {
+  const filter = document.querySelector("#history-filter");
+  const selectedSubject = filter.value;
+
+  const subjects = [...new Set(
+    examHistory.map(attempt => attempt.subject).filter(Boolean)
+  )].sort((a, b) => a.localeCompare(b, "pt-BR"));
+
+  filter.replaceChildren();
+
+  const allOption = document.createElement("option");
+  allOption.value = "";
+  allOption.textContent = "Todas as matérias";
+  filter.append(allOption);
+
+  for (const subject of subjects) {
+    const option = document.createElement("option");
+    option.value = subject;
+    option.textContent = subject;
+    filter.append(option);
+  }
+
+  if (subjects.includes(selectedSubject)) {
+    filter.value = selectedSubject;
+  }
+}
+
+function renderHistory() {
+  const overview = document.querySelector("#history-overview");
+  const subjectPerformance = document.querySelector("#subject-performance");
+  const evolution = document.querySelector("#score-evolution");
+  const historyList = document.querySelector("#history-list");
+  const selectedSubject = document.querySelector("#history-filter").value;
+
+  overview.replaceChildren();
+  subjectPerformance.replaceChildren();
+  evolution.replaceChildren();
+  historyList.replaceChildren();
+
+  if (!examHistory.length) {
+    historyList.textContent = "Você ainda não concluiu nenhuma prova.";
+    subjectPerformance.textContent = "Ainda não há dados por matéria.";
+    evolution.textContent = "Suas notas aparecerão aqui depois das provas.";
+    return;
+  }
+
+  const scoredAttempts = examHistory.filter(
+    attempt => attempt.score !== null && attempt.score !== undefined
+  );
+
+  const average = scoredAttempts.length
+    ? scoredAttempts.reduce((sum, attempt) => sum + Number(attempt.score), 0)
+      / scoredAttempts.length
+    : 0;
+
+  addStatCard(overview, "Provas concluídas", String(examHistory.length));
+  addStatCard(overview, "Média geral", `${average.toFixed(2)}%`);
+
+  const grouped = new Map();
+
+  for (const attempt of scoredAttempts) {
+    const subject = attempt.subject || "Sem matéria";
+    if (!grouped.has(subject)) grouped.set(subject, []);
+    grouped.get(subject).push(attempt);
+  }
+
+  if (!grouped.size) {
+    subjectPerformance.textContent = "Ainda não há notas calculadas.";
+  } else {
+    for (const [subject, attempts] of grouped) {
+      const scores = attempts.map(attempt => Number(attempt.score));
+      const subjectAverage =
+        scores.reduce((sum, score) => sum + score, 0) / scores.length;
+      const best = Math.max(...scores);
+
+      const sorted = [...attempts].sort(
+        (a, b) => new Date(b.submitted_at || b.started_at)
+          - new Date(a.submitted_at || a.started_at)
+      );
+      const latest = Number(sorted[0].score);
+
+      const card = document.createElement("article");
+      card.className = "subject-stat-card";
+
+      const title = document.createElement("h4");
+      title.textContent = subject;
+
+      const details = document.createElement("p");
+      details.textContent =
+        `${attempts.length} prova(s) · média ${subjectAverage.toFixed(2)}% · ` +
+        `melhor ${best.toFixed(2)}% · mais recente ${latest.toFixed(2)}%`;
+
+      card.append(title, details);
+      subjectPerformance.append(card);
+    }
+  }
+
+  const chronological = [...scoredAttempts].sort(
+    (a, b) => new Date(a.submitted_at || a.started_at)
+      - new Date(b.submitted_at || b.started_at)
+  );
+
+  const visibleEvolution = selectedSubject
+    ? chronological.filter(attempt => attempt.subject === selectedSubject)
+    : chronological;
+
+  if (!visibleEvolution.length) {
+    evolution.textContent = "Não há notas para exibir neste filtro.";
+  } else {
+    for (const attempt of visibleEvolution) {
+      const score = Number(attempt.score);
+      const row = document.createElement("div");
+      row.className = "evolution-row";
+
+      const label = document.createElement("div");
+      label.className = "evolution-label";
+      label.textContent =
+        `${attempt.exam_title} · ${formatAttemptDate(attempt)} · ${score.toFixed(2)}%`;
+
+      const track = document.createElement("div");
+      track.className = "score-track";
+
+      const bar = document.createElement("div");
+      bar.className = "score-bar";
+      bar.style.width = `${Math.max(0, Math.min(score, 100))}%`;
+
+      track.append(bar);
+      row.append(label, track);
+      evolution.append(row);
+    }
+  }
+
+  const filteredHistory = selectedSubject
+    ? examHistory.filter(attempt => attempt.subject === selectedSubject)
+    : examHistory;
+
+  if (!filteredHistory.length) {
+    historyList.textContent = "Não há tentativas para esta matéria.";
+  } else {
+    for (const attempt of filteredHistory) {
+      const item = document.createElement("article");
+      item.className = "history-item";
+
+      const title = document.createElement("strong");
+      title.textContent = attempt.exam_title;
+
+      const details = document.createElement("p");
+      const status = attempt.status === "expired"
+        ? "Tempo encerrado"
+        : "Concluída";
+
+      const scoreText = attempt.score === null
+        ? "Nota indisponível"
+        : `Nota: ${Number(attempt.score).toFixed(2)}%`;
+
+      details.textContent =
+        `${attempt.subject} · ${formatAttemptDate(attempt)} · ${status} · ${scoreText}`;
+
+      item.append(title, details);
+      historyList.append(item);
+    }
+  }
+}
+
+function addStatCard(container, label, value) {
+  const card = document.createElement("article");
+  card.className = "history-stat-card";
+
+  const title = document.createElement("span");
+  title.textContent = label;
+
+  const number = document.createElement("strong");
+  number.textContent = value;
+
+  card.append(title, number);
+  container.append(card);
+}
+
+function formatAttemptDate(attempt) {
+  const dateValue = attempt.submitted_at || attempt.started_at;
+  return new Date(dateValue).toLocaleString("pt-BR", {
+    dateStyle: "short",
+    timeStyle: "short"
+  });
+}
+
+document.querySelector("#history-filter").addEventListener("change", () => {
+  renderHistory();
+});
 
 async function loadAdminExams() {
   const list = document.querySelector("#admin-exam-list");
