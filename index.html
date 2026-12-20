@@ -138,10 +138,30 @@
     </section>
 
     <section id="result-page" class="hidden">
-      <h1>Resultado</h1>
-      <div id="result-content"></div>
-      <button id="back-to-home" type="button">Voltar às provas</button>
-    </section>
+     <h1>Resultado</h1>
+  <div id="result-content"></div>
+
+  <form id="feedback-form">
+    <h2>Deixe seu feedback</h2>
+
+    <label for="feedback-rating">Como você avalia esta prova?</label>
+    <select id="feedback-rating" required>
+      <option value="">Selecione uma nota</option>
+      <option value="5">5 — Excelente</option>
+      <option value="4">4 — Boa</option>
+      <option value="3">3 — Regular</option>
+      <option value="2">2 — Ruim</option>
+      <option value="1">1 — Muito ruim</option>
+    </select>
+
+    <label for="feedback-comment">Comentário (opcional)</label>
+    <textarea id="feedback-comment" rows="4" maxlength="1000"></textarea>
+
+    <button id="send-feedback" type="submit">Enviar feedback</button>
+  </form>
+
+  <button id="back-to-home" type="button">Voltar às provas</button>
+</section>
 
     <p id="message" role="status" aria-live="polite"></p>
   </main>
