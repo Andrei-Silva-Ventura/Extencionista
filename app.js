@@ -13,7 +13,7 @@ const examPage = document.querySelector("#exam-page");
 const resultPage = document.querySelector("#result-page");
 const adminPanel = document.querySelector("#admin-panel");
 const message = document.querySelector("#message");
-
+const profilePage = document.querySelector("#profile-page");
 const questionsContainer = document.querySelector("#questions-container");
 const examForm = document.querySelector("#exam-form");
 
@@ -33,7 +33,11 @@ function showPage(page) {
   examPage.classList.toggle("hidden", page !== "exam");
   resultPage.classList.toggle("hidden", page !== "result");
   message.textContent = "";
-
+  profilePage.classList.toggle("hidden", page !== "profile");
+  
+  if (page === "profile") {
+  loadProfile();
+}
   if (page === "home") {
     loadHome();
   }
@@ -1006,6 +1010,221 @@ examForm.addEventListener("submit", async (event) => {
     loadAdminExams(),
     loadPublishedExams()
   ]);
+});
+
+document.querySelector("#show-profile").addEventListener("click", () => {
+  showPage("profile");
+});
+
+document.querySelector("#back-from-profile").addEventListener("click", () => {
+  showPage("home");
+});
+
+async function loadProfile() {
+  const { data: userData, error: userError } = await db.auth.getUser();
+
+  if (userError || !userData.user) {
+    message.textContent = "Não foi possível identificar sua conta. Entre novamente.";
+    showPage("login");
+    return;
+  }
+
+  const { data: profile, error } = await db
+    .from("profiles")
+    .select("username, full_name, age, avatar_path")
+    .eq("id", userData.user.id)
+    .maybeSingle();
+
+  if (error) {
+    message.textContent = "Não foi possível carregar seu perfil: " + error.message;
+    return;
+  }
+
+  const ageGroup = document.querySelector("#profile-age-group");
+  const ageInput = document.querySelector("#profile-age");
+  const avatar = document.querySelector("#profile-avatar");
+
+  if (!profile) {
+    document.querySelector("#profile-form").reset();
+    ageGroup.classList.remove("hidden");
+    ageInput.required = true;
+    avatar.classList.add("hidden");
+    avatar.removeAttribute("src");
+    message.textContent =
+      "Complete seu perfil. Escolha um nome, usuário e informe sua idade.";
+    return;
+  }
+
+  document.querySelector("#profile-full-name").value = profile.full_name || "";
+  document.querySelector("#profile-username").value = profile.username || "";
+
+  ageGroup.classList.add("hidden");
+  ageInput.required = false;
+
+  if (profile.avatar_path) {
+    const { data: imageData, error: imageError } = await db.storage
+      .from("avatars")
+      .createSignedUrl(profile.avatar_path, 3600);
+
+    if (!imageError && imageData?.signedUrl) {
+      avatar.src = imageData.signedUrl;
+      avatar.classList.remove("hidden");
+    } else {
+      avatar.classList.add("hidden");
+      avatar.removeAttribute("src");
+    }
+  } else {
+    avatar.classList.add("hidden");
+    avatar.removeAttribute("src");
+  }
+}
+
+document.querySelector("#profile-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  message.textContent = "Salvando perfil...";
+
+  const { data: userData, error: userError } = await db.auth.getUser();
+
+  if (userError || !userData.user) {
+    message.textContent = "Sua sessão expirou. Entre novamente.";
+    return;
+  }
+
+  const user = userData.user;
+  const fullName = document.querySelector("#profile-full-name").value.trim();
+  const username = document.querySelector("#profile-username").value.trim().toLowerCase();
+  const ageInput = document.querySelector("#profile-age");
+  const photoInput = document.querySelector("#profile-photo");
+  const selectedFile = photoInput.files[0];
+
+  if (!fullName || username.length < 3) {
+    message.textContent = "Preencha o nome e um usuário com pelo menos 3 caracteres.";
+    return;
+  }
+
+  if (selectedFile && !selectedFile.type.startsWith("image/")) {
+    message.textContent = "Selecione um arquivo de imagem.";
+    return;
+  }
+
+  if (selectedFile && selectedFile.size > 5 * 1024 * 1024) {
+    message.textContent = "A imagem deve ter no máximo 5 MB.";
+    return;
+  }
+
+  const { data: existingProfile, error: lookupError } = await db
+    .from("profiles")
+    .select("avatar_path")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (lookupError) {
+    message.textContent = "Não foi possível consultar o perfil: " + lookupError.message;
+    return;
+  }
+
+  let avatarPath = existingProfile?.avatar_path || null;
+
+  if (selectedFile) {
+    const safeName = selectedFile.name
+      .toLowerCase()
+      .replace(/[^a-z0-9.-]/g, "-");
+
+    const newPath = `${user.id}/${crypto.randomUUID()}-${safeName}`;
+
+    const { error: uploadError } = await db.storage
+      .from("avatars")
+      .upload(newPath, selectedFile, {
+        contentType: selectedFile.type,
+        upsert: false
+      });
+
+    if (uploadError) {
+      message.textContent = "Não foi possível enviar a foto: " + uploadError.message;
+      return;
+    }
+
+    avatarPath = newPath;
+  }
+
+  const profileData = {
+    id: user.id,
+    username,
+    full_name: fullName,
+    avatar_path: avatarPath
+  };
+
+  let saveError;
+
+  if (existingProfile) {
+    const { error } = await db
+      .from("profiles")
+      .update({
+        username,
+        full_name: fullName,
+        avatar_path: avatarPath
+      })
+      .eq("id", user.id);
+
+    saveError = error;
+  } else {
+    const age = Number(ageInput.value);
+
+    if (!age || age < 5 || age > 120) {
+      message.textContent = "Informe uma idade entre 5 e 120 anos.";
+      return;
+    }
+
+    profileData.age = age;
+
+    const { error } = await db
+      .from("profiles")
+      .insert(profileData);
+
+    saveError = error;
+  }
+
+  if (saveError) {
+    message.textContent = "Não foi possível salvar o perfil: " + saveError.message;
+    return;
+  }
+
+  photoInput.value = "";
+  await loadProfile();
+  message.textContent = "Perfil salvo com sucesso.";
+});
+
+document.querySelector("#password-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  const password = document.querySelector("#new-password").value;
+  const confirmPassword = document.querySelector("#confirm-new-password").value;
+
+  if (password.length < 6) {
+    message.textContent = "A senha precisa ter pelo menos 6 caracteres.";
+    return;
+  }
+
+  if (password !== confirmPassword) {
+    message.textContent = "As senhas não são iguais.";
+    return;
+  }
+
+  const button = document.querySelector("#change-password");
+  button.disabled = true;
+  message.textContent = "Atualizando senha...";
+
+  const { error } = await db.auth.updateUser({ password });
+
+  button.disabled = false;
+
+  if (error) {
+    message.textContent = "Não foi possível alterar a senha: " + error.message;
+    return;
+  }
+
+  document.querySelector("#password-form").reset();
+  message.textContent = "Senha alterada com sucesso.";
 });
 
 async function checkSession() {
