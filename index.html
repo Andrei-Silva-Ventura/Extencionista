@@ -40,35 +40,16 @@
         <input id="signup-age" type="number" min="5" max="120" required>
 
         <label for="signup-username">Usuário</label>
-        <input
-          id="signup-username"
-          type="text"
-          required
-          minlength="3"
-          maxlength="30"
-          autocomplete="username"
-        >
+        <input id="signup-username" type="text" required minlength="3" maxlength="30">
 
         <label for="signup-email">E-mail</label>
         <input id="signup-email" type="email" required autocomplete="email">
 
         <label for="signup-password">Senha</label>
-        <input
-          id="signup-password"
-          type="password"
-          required
-          minlength="6"
-          autocomplete="new-password"
-        >
+        <input id="signup-password" type="password" required minlength="6" autocomplete="new-password">
 
         <label for="signup-confirm-password">Confirme a senha</label>
-        <input
-          id="signup-confirm-password"
-          type="password"
-          required
-          minlength="6"
-          autocomplete="new-password"
-        >
+        <input id="signup-confirm-password" type="password" required minlength="6" autocomplete="new-password">
 
         <button type="submit">Criar conta</button>
       </form>
@@ -80,7 +61,48 @@
 
     <section id="home-page" class="hidden">
       <h1>Bem-vindo</h1>
-      <button id="logout-button" type="button">Sair</button>
+
+      <section id="admin-panel" class="hidden">
+        <h2>Painel do administrador</h2>
+
+        <button id="show-exam-form" type="button">+ Criar prova</button>
+
+        <form id="exam-form" class="hidden">
+          <h3>Nova prova</h3>
+
+          <label for="exam-title">Título</label>
+          <input id="exam-title" type="text" required maxlength="150">
+
+          <label for="exam-subject">Matéria</label>
+          <input id="exam-subject" type="text" required maxlength="100">
+
+          <label for="exam-description">Descrição (opcional)</label>
+          <textarea id="exam-description" rows="3"></textarea>
+
+          <label for="exam-duration">Duração, em minutos</label>
+          <input id="exam-duration" type="number" min="1" required value="30">
+
+          <div id="questions-container"></div>
+
+          <button id="add-question" type="button">+ Adicionar questão</button>
+
+          <label for="exam-status">Ao salvar</label>
+          <select id="exam-status">
+            <option value="draft">Salvar como rascunho</option>
+            <option value="published">Publicar prova</option>
+          </select>
+
+          <button id="save-exam" type="submit">Salvar prova</button>
+          <button id="cancel-exam" class="secondary-button" type="button">
+            Cancelar
+          </button>
+        </form>
+
+        <h3>Provas cadastradas</h3>
+        <div id="admin-exam-list">Carregando provas...</div>
+      </section>
+
+      <button id="logout-button" class="secondary-button" type="button">Sair</button>
     </section>
 
     <p id="message" role="status" aria-live="polite"></p>
