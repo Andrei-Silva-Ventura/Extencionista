@@ -150,7 +150,116 @@ async function loadAdminPanel() {
   }
   if (!data) return;
   adminPanel.classList.remove("hidden");
-  await Promise.all([loadAdminExams(), loadAdminUsers()]);
+  await Promise.all([
+  loadAdminExams(),
+  loadAdminUsers(),
+  loadAdminReports()
+]);
+}
+
+async function loadAdminReports() {
+  const list = document.querySelector("#report-list");
+  const summary = document.querySelector("#report-summary");
+
+  list.textContent = "Carregando relatórios...";
+  summary.replaceChildren();
+
+  const { data, error } = await db.rpc("admin_get_exam_reports");
+
+  if (error) {
+    list.textContent = "Não foi possível carregar os relatórios: " + error.message;
+    return;
+  }
+
+  const reports = data || [];
+
+  if (reports.length === 0) {
+    list.textContent = "Ainda não há tentativas de prova para exibir.";
+    return;
+  }
+
+  const scoredReports = reports.filter(
+    report => report.score !== null && report.score !== undefined
+  );
+
+  const feedbacks = reports.filter(
+    report => report.feedback_rating !== null &&
+      report.feedback_rating !== undefined
+  );
+
+  const averageScore = scoredReports.length
+    ? scoredReports.reduce((sum, report) => sum + Number(report.score), 0) /
+      scoredReports.length
+    : null;
+
+  const averageRating = feedbacks.length
+    ? feedbacks.reduce((sum, report) => sum + Number(report.feedback_rating), 0) /
+      feedbacks.length
+    : null;
+
+  addStatCard(summary, "Tentativas", String(reports.length));
+  addStatCard(
+    summary,
+    "Média das notas",
+    averageScore === null ? "Sem notas" : `${averageScore.toFixed(2)}%`
+  );
+  addStatCard(summary, "Feedbacks recebidos", String(feedbacks.length));
+  addStatCard(
+    summary,
+    "Média das avaliações",
+    averageRating === null ? "Sem avaliações" : `${averageRating.toFixed(2)} / 5`
+  );
+
+  list.replaceChildren();
+
+  for (const report of reports) {
+    const item = document.createElement("article");
+    item.className = "exam-list-item";
+
+    const title = document.createElement("h4");
+    title.textContent = report.exam_title || "Prova sem título";
+
+    const student = document.createElement("p");
+    student.textContent =
+      `Aluno: ${report.full_name || "Nome não informado"} ` +
+      `(@${report.username || "sem usuário"})`;
+
+    const status = document.createElement("p");
+    status.textContent =
+      `Status: ${report.attempt_status || "indisponível"} · ` +
+      `Nota: ${report.score == null ? "indisponível" : `${Number(report.score).toFixed(2)}%`}`;
+
+    const submitted = document.createElement("p");
+    submitted.textContent = report.submitted_at
+      ? `Entregue em: ${new Date(report.submitted_at).toLocaleString("pt-BR")}`
+      : `Iniciada em: ${new Date(report.started_at).toLocaleString("pt-BR")}`;
+
+    item.append(title, student, status, submitted);
+
+    const feedback = document.createElement("div");
+
+    if (report.feedback_rating == null) {
+      feedback.textContent = "Sem feedback enviado.";
+    } else {
+      const rating = document.createElement("p");
+      rating.textContent = `Avaliação: ${report.feedback_rating} de 5`;
+
+      const comment = document.createElement("p");
+      comment.textContent = report.feedback_comment?.trim()
+        ? `Comentário: ${report.feedback_comment}`
+        : "Sem comentário.";
+
+      const feedbackDate = document.createElement("p");
+      feedbackDate.textContent = report.feedback_created_at
+        ? `Feedback enviado em: ${new Date(report.feedback_created_at).toLocaleString("pt-BR")}`
+        : "";
+
+      feedback.append(rating, comment, feedbackDate);
+    }
+
+    item.append(feedback);
+    list.append(item);
+  }
 }
 
 async function loadAdminUsers() {
