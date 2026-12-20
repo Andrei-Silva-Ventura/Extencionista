@@ -14,6 +14,7 @@ const adminPanel = document.querySelector("#admin-panel");
 const message = document.querySelector("#message");
 const questionsContainer = document.querySelector("#questions-container");
 const examForm = document.querySelector("#exam-form");
+const adminPage = document.querySelector("#admin-page");
 
 let activeAttempt = null;
 let activeQuestions = [];
@@ -34,6 +35,7 @@ function showPage(page) {
   profilePage.classList.toggle("hidden", page !== "profile");
   helpPage.classList.toggle("hidden", page !== "help");
   message.textContent = "";
+  adminPage.classList.toggle("hidden", page !== "admin");
 
   if (page === "profile") loadProfile();
   if (page === "home") loadHome();
@@ -76,6 +78,18 @@ document.querySelector("#signup-form").addEventListener("submit", async (event) 
   event.preventDefault();
   message.textContent = "Criando conta...";
 
+document.querySelector("#show-admin-page").addEventListener("click", async () => {
+  await loadAdminPanel();
+
+  if (!adminPanel.classList.contains("hidden")) {
+    showPage("admin");
+  }
+});
+
+document.querySelector("#back-from-admin").addEventListener("click", () => {
+  showPage("home");
+});
+  
   const fullName = document.querySelector("#signup-name").value.trim();
   const age = Number(document.querySelector("#signup-age").value);
   const username = document.querySelector("#signup-username").value.trim().toLowerCase();
@@ -142,6 +156,7 @@ async function loadHome() {
 }
 
 async function loadAdminPanel() {
+  document.querySelector("#show-admin-page").classList.add("hidden");
   adminPanel.classList.add("hidden");
   const { data, error } = await db.rpc("is_current_user_admin");
   if (error) {
@@ -150,6 +165,7 @@ async function loadAdminPanel() {
   }
   if (!data) return;
   adminPanel.classList.remove("hidden");
+  document.querySelector("#show-admin-page").classList.remove("hidden");
   await Promise.all([
   loadAdminExams(),
   loadAdminUsers(),
