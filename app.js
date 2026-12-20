@@ -150,8 +150,107 @@ async function loadAdminPanel() {
   }
   if (!data) return;
   adminPanel.classList.remove("hidden");
-  await loadAdminExams();
+  await Promise.all([loadAdminExams(), loadAdminUsers()]);
 }
+
+async function loadAdminUsers() {
+  const list = document.querySelector("#admin-list");
+  list.textContent = "Carregando administradores...";
+
+  const { data, error } = await db.rpc("admin_list_admins");
+
+  if (error) {
+    list.textContent = "Não foi possível carregar os administradores: " + error.message;
+    return;
+  }
+
+  list.replaceChildren();
+
+  if (!data || data.length === 0) {
+    list.textContent = "Nenhum administrador encontrado.";
+    return;
+  }
+
+  const { data: userData } = await db.auth.getUser();
+  const currentUserId = userData.user?.id;
+
+  for (const admin of data) {
+    const item = document.createElement("article");
+    item.className = "exam-list-item";
+
+    const name = document.createElement("strong");
+    name.textContent = admin.username || "Usuário sem nome";
+
+    const details = document.createElement("p");
+    details.textContent = admin.full_name || "Nome não informado";
+
+    item.append(name, details);
+
+    if (admin.user_id !== currentUserId) {
+      const removeButton = document.createElement("button");
+      removeButton.type = "button";
+      removeButton.className = "secondary-button";
+      removeButton.textContent = "Remover administrador";
+
+      removeButton.addEventListener("click", async () => {
+        if (!window.confirm(`Remover ${admin.username || "este usuário"} da administração?`)) {
+          return;
+        }
+
+        removeButton.disabled = true;
+
+        const { error: removeError } = await db.rpc(
+          "admin_remove_by_username",
+          { target_username: admin.username }
+        );
+
+        if (removeError) {
+          message.textContent = "Não foi possível remover o administrador: " + removeError.message;
+          removeButton.disabled = false;
+          return;
+        }
+
+        message.textContent = "Administrador removido.";
+        await loadAdminUsers();
+      });
+
+      item.append(removeButton);
+    }
+
+    list.append(item);
+  }
+}
+
+document.querySelector("#admin-add-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  const input = document.querySelector("#admin-username");
+  const button = document.querySelector("#admin-add-button");
+  const username = input.value.trim();
+
+  if (!username) {
+    message.textContent = "Informe o nome de usuário.";
+    return;
+  }
+
+  button.disabled = true;
+  message.textContent = "Promovendo usuário...";
+
+  const { error } = await db.rpc("admin_add_by_username", {
+    target_username: username
+  });
+
+  button.disabled = false;
+
+  if (error) {
+    message.textContent = "Não foi possível promover o usuário: " + error.message;
+    return;
+  }
+
+  input.value = "";
+  message.textContent = "Usuário promovido a administrador.";
+  await loadAdminUsers();
+});
 
 async function loadPublishedExams() {
   const list = document.querySelector("#published-exam-list");
