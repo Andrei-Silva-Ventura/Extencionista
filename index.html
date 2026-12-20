@@ -68,7 +68,28 @@
 
       <button id="show-profile" type="button">Meu perfil</button>
       <button id="show-help" type="button">Ajuda, regras e privacidade</button>
+      <button id="show-admin-page" class="hidden" type="button">
+  Painel do administrador
+</button>
+     <section id="admin-panel" class="hidden">
+        <h2>Painel do administrador</h2>
+        <section id="admin-management">
+          <section id="admin-reports">
+  <h3>Relatórios e feedbacks</h3>
 
+  <div id="report-summary" class="history-stats"></div>
+  <div id="report-list">Carregando relatórios...</div>
+</section>
+  <h3>Gerenciar administradores</h3>
+
+  <form id="admin-add-form">
+    <label for="admin-username">Nome de usuário da pessoa</label>
+    <input id="admin-username" type="text" required minlength="3">
+    <button id="admin-add-button" type="submit">Promover a administrador</button>
+  </form>
+
+  <div id="admin-list">Carregando administradores...</div>
+</section>
       <section id="student-exams">
         <h2>Provas disponíveis</h2>
         <div id="resume-area"></div>
@@ -97,26 +118,6 @@
 
         <div id="history-list">Carregando histórico...</div>
       </section>
-
-      <section id="admin-panel" class="hidden">
-        <h2>Painel do administrador</h2>
-        <section id="admin-management">
-          <section id="admin-reports">
-  <h3>Relatórios e feedbacks</h3>
-
-  <div id="report-summary" class="history-stats"></div>
-  <div id="report-list">Carregando relatórios...</div>
-</section>
-  <h3>Gerenciar administradores</h3>
-
-  <form id="admin-add-form">
-    <label for="admin-username">Nome de usuário da pessoa</label>
-    <input id="admin-username" type="text" required minlength="3">
-    <button id="admin-add-button" type="submit">Promover a administrador</button>
-  </form>
-
-  <div id="admin-list">Carregando administradores...</div>
-</section>
 
         <button id="show-exam-form" type="button">+ Criar prova</button>
 
