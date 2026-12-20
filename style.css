@@ -76,3 +76,63 @@ button:hover {
   min-height: 20px;
   text-align: center;
 }
+
+textarea,
+select {
+  width: 100%;
+  padding: 11px;
+  border: 1px solid #bbb;
+  border-radius: 5px;
+  font: inherit;
+}
+
+#admin-panel {
+  margin-top: 24px;
+  border-top: 1px solid #ddd;
+  padding-top: 16px;
+}
+
+#admin-panel h2,
+#admin-panel h3 {
+  text-align: center;
+}
+
+#exam-form {
+  margin: 20px 0;
+  padding: 16px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+}
+
+.question-card {
+  display: grid;
+  gap: 8px;
+  margin: 18px 0;
+  padding: 14px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+}
+
+.secondary-button {
+  color: #333;
+  background: #e6e8ed;
+}
+
+.secondary-button:hover {
+  background: #d5d9e2;
+}
+
+.exam-list-item {
+  margin: 10px 0;
+  padding: 12px;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+}
+
+.exam-list-item p {
+  margin-bottom: 0;
+}
+
+.hidden {
+  display: none !important;
+}
