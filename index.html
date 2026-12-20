@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Treino de provas</title>
+  <link rel="stylesheet" href="style.css">
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main class="card">
+    <section id="login-page">
+      <h1>Entrar</h1>
+
+      <form id="login-form">
+        <label for="login-email">E-mail</label>
+        <input id="login-email" type="email" required autocomplete="email">
+
+        <label for="login-password">Senha</label>
+        <input id="login-password" type="password" required autocomplete="current-password">
+
+        <button type="submit">Entrar</button>
+      </form>
+
+      <button class="link-button" id="show-signup" type="button">
+        Criar conta
+      </button>
+    </section>
+
+    <section id="signup-page" class="hidden">
+      <h1>Criar conta</h1>
+
+      <form id="signup-form">
+        <label for="signup-name">Nome</label>
+        <input id="signup-name" type="text" required maxlength="100">
+
+        <label for="signup-age">Idade</label>
+        <input id="signup-age" type="number" min="5" max="120" required>
+
+        <label for="signup-username">Usuário</label>
+        <input
+          id="signup-username"
+          type="text"
+          required
+          minlength="3"
+          maxlength="30"
+          autocomplete="username"
+        >
+
+        <label for="signup-email">E-mail</label>
+        <input id="signup-email" type="email" required autocomplete="email">
+
+        <label for="signup-password">Senha</label>
+        <input
+          id="signup-password"
+          type="password"
+          required
+          minlength="6"
+          autocomplete="new-password"
+        >
+
+        <label for="signup-confirm-password">Confirme a senha</label>
+        <input
+          id="signup-confirm-password"
+          type="password"
+          required
+          minlength="6"
+          autocomplete="new-password"
+        >
+
+        <button type="submit">Criar conta</button>
+      </form>
+
+      <button class="link-button" id="show-login" type="button">
+        Voltar para entrar
+      </button>
+    </section>
+
+    <section id="home-page" class="hidden">
+      <h1>Bem-vindo</h1>
+      <button id="logout-button" type="button">Sair</button>
+    </section>
+
+    <p id="message" role="status" aria-live="polite"></p>
+  </main>
+</body>
+</html>
