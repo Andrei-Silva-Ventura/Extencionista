@@ -69,27 +69,9 @@
       <button id="show-profile" type="button">Meu perfil</button>
       <button id="show-help" type="button">Ajuda, regras e privacidade</button>
       <button id="show-admin-page" class="hidden" type="button">
-  Painel do administrador
-</button>
-     <section id="admin-panel" class="hidden">
-        <h2>Painel do administrador</h2>
-        <section id="admin-management">
-          <section id="admin-reports">
-  <h3>Relatórios e feedbacks</h3>
+        Painel do administrador
+      </button>
 
-  <div id="report-summary" class="history-stats"></div>
-  <div id="report-list">Carregando relatórios...</div>
-</section>
-  <h3>Gerenciar administradores</h3>
-
-  <form id="admin-add-form">
-    <label for="admin-username">Nome de usuário da pessoa</label>
-    <input id="admin-username" type="text" required minlength="3">
-    <button id="admin-add-button" type="submit">Promover a administrador</button>
-  </form>
-
-  <div id="admin-list">Carregando administradores...</div>
-</section>
       <section id="student-exams">
         <h2>Provas disponíveis</h2>
         <div id="resume-area"></div>
@@ -109,7 +91,6 @@
 
         <div class="history-heading">
           <h3>Tentativas anteriores</h3>
-
           <label for="history-filter">Filtrar por matéria</label>
           <select id="history-filter">
             <option value="">Todas as matérias</option>
@@ -119,45 +100,78 @@
         <div id="history-list">Carregando histórico...</div>
       </section>
 
-        <button id="show-exam-form" type="button">+ Criar prova</button>
-
-        <form id="exam-form" class="hidden">
-          <h3>Nova prova</h3>
-
-          <label for="exam-title">Título</label>
-          <input id="exam-title" type="text" required maxlength="150">
-
-          <label for="exam-subject">Matéria</label>
-          <input id="exam-subject" type="text" required maxlength="100">
-
-          <label for="exam-description">Descrição (opcional)</label>
-          <textarea id="exam-description" rows="3"></textarea>
-
-          <label for="exam-duration">Duração, em minutos</label>
-          <input id="exam-duration" type="number" min="1" required value="30">
-
-          <div id="questions-container"></div>
-
-          <button id="add-question" type="button">+ Adicionar questão</button>
-
-          <label for="exam-status">Ao salvar</label>
-          <select id="exam-status">
-            <option value="draft">Salvar como rascunho</option>
-            <option value="published">Publicar prova</option>
-          </select>
-
-          <button id="save-exam" type="submit">Salvar prova</button>
-          <button id="cancel-exam" class="secondary-button" type="button">
-            Cancelar
-          </button>
-        </form>
-
-        <h3>Provas cadastradas</h3>
-        <div id="admin-exam-list">Carregando provas...</div>
-      </section>
-
       <button id="logout-button" class="secondary-button" type="button">
         Sair
+      </button>
+    </section>
+
+    <section id="admin-page" class="hidden">
+      <section id="admin-panel" class="hidden">
+        <h1>Painel do administrador</h1>
+
+        <section id="admin-management">
+          <h2>Gerenciar administradores</h2>
+
+          <form id="admin-add-form">
+            <label for="admin-username">Nome de usuário da pessoa</label>
+            <input id="admin-username" type="text" required minlength="3">
+            <button id="admin-add-button" type="submit">
+              Promover a administrador
+            </button>
+          </form>
+
+          <div id="admin-list">Carregando administradores...</div>
+        </section>
+
+        <section id="admin-reports">
+          <h2>Relatórios e feedbacks</h2>
+          <div id="report-summary" class="history-stats"></div>
+          <div id="report-list">Carregando relatórios...</div>
+        </section>
+
+        <section id="admin-exams">
+          <h2>Gerenciar provas</h2>
+
+          <button id="show-exam-form" type="button">+ Criar prova</button>
+
+          <form id="exam-form" class="hidden">
+            <h3>Nova prova</h3>
+
+            <label for="exam-title">Título</label>
+            <input id="exam-title" type="text" required maxlength="150">
+
+            <label for="exam-subject">Matéria</label>
+            <input id="exam-subject" type="text" required maxlength="100">
+
+            <label for="exam-description">Descrição (opcional)</label>
+            <textarea id="exam-description" rows="3"></textarea>
+
+            <label for="exam-duration">Duração, em minutos</label>
+            <input id="exam-duration" type="number" min="1" required value="30">
+
+            <div id="questions-container"></div>
+
+            <button id="add-question" type="button">+ Adicionar questão</button>
+
+            <label for="exam-status">Ao salvar</label>
+            <select id="exam-status">
+              <option value="draft">Salvar como rascunho</option>
+              <option value="published">Publicar prova</option>
+            </select>
+
+            <button id="save-exam" type="submit">Salvar prova</button>
+            <button id="cancel-exam" class="secondary-button" type="button">
+              Cancelar
+            </button>
+          </form>
+
+          <h3>Provas cadastradas</h3>
+          <div id="admin-exam-list">Carregando provas...</div>
+        </section>
+      </section>
+
+      <button id="back-from-admin" class="secondary-button" type="button">
+        Voltar às provas
       </button>
     </section>
 
@@ -172,7 +186,6 @@
 
       <p id="question-progress"></p>
       <nav id="question-navigation" aria-label="Navegação das questões"></nav>
-
       <div id="current-question"></div>
 
       <div class="exam-controls">
