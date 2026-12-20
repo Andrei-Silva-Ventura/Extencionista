@@ -61,7 +61,50 @@
 
     <section id="home-page" class="hidden">
       <h1>Bem-vindo</h1>
+      <button id="show-profile" type="button">Meu perfil</button>
+    <section id="profile-page" class="hidden">
+  <h1>Meu perfil</h1>
 
+  <form id="profile-form">
+    <div class="avatar-area">
+      <img id="profile-avatar" class="hidden" alt="Foto do perfil">
+    </div>
+
+    <label for="profile-photo">Foto de perfil</label>
+    <input id="profile-photo" type="file" accept="image/*">
+
+    <label for="profile-full-name">Nome de exibição</label>
+    <input id="profile-full-name" type="text" required maxlength="100">
+
+    <label for="profile-username">Nome de usuário</label>
+    <input id="profile-username" type="text" required minlength="3" maxlength="30">
+
+    <div id="profile-age-group" class="hidden">
+      <label for="profile-age">Idade</label>
+      <input id="profile-age" type="number" min="5" max="120">
+      <small>Precisamos dela para completar a configuração inicial do perfil.</small>
+    </div>
+
+    <button id="save-profile" type="submit">Salvar perfil</button>
+  </form>
+
+  <form id="password-form">
+    <h2>Alterar senha</h2>
+
+    <label for="new-password">Nova senha</label>
+    <input id="new-password" type="password" required minlength="6" autocomplete="new-password">
+
+    <label for="confirm-new-password">Confirme a nova senha</label>
+    <input id="confirm-new-password" type="password" required minlength="6" autocomplete="new-password">
+
+    <button id="change-password" type="submit">Alterar senha</button>
+  </form>
+
+  <button id="back-from-profile" class="secondary-button" type="button">
+    Voltar
+  </button>
+</section>
+      
       <section id="student-exams">
         <h2>Provas disponíveis</h2>
         <div id="resume-area"></div>
