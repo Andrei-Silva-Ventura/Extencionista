@@ -16,6 +16,8 @@ const message = document.querySelector("#message");
 const profilePage = document.querySelector("#profile-page");
 const questionsContainer = document.querySelector("#questions-container");
 const examForm = document.querySelector("#exam-form");
+const helpPage = document.querySelector("#help-page");
+
 
 let activeAttempt = null;
 let activeQuestions = [];
@@ -34,6 +36,7 @@ function showPage(page) {
   resultPage.classList.toggle("hidden", page !== "result");
   message.textContent = "";
   profilePage.classList.toggle("hidden", page !== "profile");
+  helpPage.classList.toggle("hidden", page !== "help");
   
   if (page === "profile") {
   loadProfile();
@@ -42,6 +45,7 @@ function showPage(page) {
     loadHome();
   }
 }
+document.querySelector("#back-from-profile")
 
 document.querySelector("#show-signup").addEventListener("click", () => {
   showPage("signup");
@@ -54,6 +58,14 @@ document.querySelector("#show-login").addEventListener("click", () => {
 document.querySelector("#signup-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   message.textContent = "Criando conta...";
+
+document.querySelector("#show-help").addEventListener("click", () => {
+  showPage("help");
+});
+
+document.querySelector("#back-from-help").addEventListener("click", () => {
+  showPage("home");
+});
 
   const fullName = document.querySelector("#signup-name").value.trim();
   const age = Number(document.querySelector("#signup-age").value);
