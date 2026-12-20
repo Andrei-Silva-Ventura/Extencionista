@@ -430,3 +430,22 @@ select {
 .hidden {
   display: none !important;
 }
+
+#help-page {
+  margin-top: 24px;
+  border-top: 1px solid #ddd;
+  padding-top: 18px;
+}
+
+#help-page h1 {
+  text-align: center;
+}
+
+#help-page section {
+  margin: 20px 0;
+  line-height: 1.6;
+}
+
+#help-page li {
+  margin: 8px 0;
+}
