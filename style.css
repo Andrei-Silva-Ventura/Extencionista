@@ -683,7 +683,7 @@ button:disabled {
     animation-iteration-count: 1 !important;
   }
 }
-@media (min-width: 1400px) {
+@media (min-width: 2200px) {
   body {
     position: relative;
     isolation: isolate;
@@ -702,16 +702,16 @@ button:disabled {
     display: flex;
     flex-direction: column;
     justify-content: center;
-    width: 180px;
-    min-height: 280px;
-    padding: 24px 18px;
-    border: 1px solid rgba(255, 255, 255, 0.9);
-    border-radius: 24px;
-    box-shadow: 0 18px 42px rgba(25, 48, 82, 0.14);
+    width: 540px;
+    min-height: 840px;
+    padding: 72px 54px;
+    border: 3px solid rgba(255, 255, 255, 0.9);
+    border-radius: 48px;
+    box-shadow: 0 54px 126px rgba(25, 48, 82, 0.14);
     color: #334c6e;
-    font-size: 1rem;
+    font-size: 3rem;
     font-weight: 650;
-    line-height: 2;
+    line-height: 1.35;
     text-align: center;
     white-space: pre-line;
     pointer-events: none;
@@ -719,13 +719,13 @@ button:disabled {
   }
 
   body::before {
-    left: max(18px, calc(50% - 700px));
+    left: calc(50% - 1070px);
     content: "📚\A\A MATÉRIAS\A\A Matemática\A Português\A Ciências\A História";
     background: linear-gradient(160deg, #fff4d9, #ffffff 75%);
   }
 
   body::after {
-    right: max(18px, calc(50% - 700px));
+    right: calc(50% - 1070px);
     content: "🧮\A\A ESTUDE\A\A Pratique\A Resolva\A Revise\A Avance";
     background: linear-gradient(160deg, #e2f7f6, #ffffff 75%);
   }
