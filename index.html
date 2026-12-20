@@ -62,6 +62,12 @@
     <section id="home-page" class="hidden">
       <h1>Bem-vindo</h1>
 
+      <section id="student-exams">
+        <h2>Provas disponíveis</h2>
+        <div id="resume-area"></div>
+        <div id="published-exam-list">Carregando provas...</div>
+      </section>
+
       <section id="admin-panel" class="hidden">
         <h2>Painel do administrador</h2>
 
@@ -103,6 +109,38 @@
       </section>
 
       <button id="logout-button" class="secondary-button" type="button">Sair</button>
+    </section>
+
+    <section id="exam-page" class="hidden">
+      <div class="exam-header">
+        <div>
+          <h1 id="active-exam-title">Prova</h1>
+          <p id="active-exam-subject"></p>
+        </div>
+        <div id="exam-timer" class="exam-timer">--:--</div>
+      </div>
+
+      <p id="question-progress"></p>
+      <nav id="question-navigation" aria-label="Navegação das questões"></nav>
+
+      <div id="current-question"></div>
+
+      <div class="exam-controls">
+        <button id="previous-question" class="secondary-button" type="button">
+          Anterior
+        </button>
+        <button id="next-question" type="button">Próxima</button>
+      </div>
+
+      <button id="submit-exam" class="submit-button" type="button">
+        Entregar prova
+      </button>
+    </section>
+
+    <section id="result-page" class="hidden">
+      <h1>Resultado</h1>
+      <div id="result-content"></div>
+      <button id="back-to-home" type="button">Voltar às provas</button>
     </section>
 
     <p id="message" role="status" aria-live="polite"></p>
