@@ -11,10 +11,10 @@ const resultPage = document.querySelector("#result-page");
 const profilePage = document.querySelector("#profile-page");
 const helpPage = document.querySelector("#help-page");
 const adminPanel = document.querySelector("#admin-panel");
+const adminPage = document.querySelector("#admin-page");
 const message = document.querySelector("#message");
 const questionsContainer = document.querySelector("#questions-container");
 const examForm = document.querySelector("#exam-form");
-const adminPage = document.querySelector("#admin-page");
 
 let activeAttempt = null;
 let activeQuestions = [];
@@ -34,8 +34,8 @@ function showPage(page) {
   resultPage.classList.toggle("hidden", page !== "result");
   profilePage.classList.toggle("hidden", page !== "profile");
   helpPage.classList.toggle("hidden", page !== "help");
-  message.textContent = "";
   adminPage.classList.toggle("hidden", page !== "admin");
+  message.textContent = "";
 
   if (page === "profile") loadProfile();
   if (page === "home") loadHome();
@@ -48,6 +48,20 @@ document.querySelector("#back-from-help").addEventListener("click", () => showPa
 document.querySelector("#show-profile").addEventListener("click", () => showPage("profile"));
 document.querySelector("#back-from-profile").addEventListener("click", () => showPage("home"));
 document.querySelector("#back-to-home").addEventListener("click", () => showPage("home"));
+
+// Estes eventos ficam no nível principal do arquivo, não dentro do formulário de cadastro.
+document.querySelector("#show-admin-page").addEventListener("click", async () => {
+  await loadAdminPanel();
+
+  if (!adminPanel.classList.contains("hidden")) {
+    showPage("admin");
+  }
+});
+
+document.querySelector("#back-from-admin").addEventListener("click", () => {
+  showPage("home");
+});
+
 document.querySelector("#resend-confirmation").addEventListener("click", async () => {
   const email = document.querySelector("#login-email").value.trim();
 
@@ -74,22 +88,11 @@ document.querySelector("#resend-confirmation").addEventListener("click", async (
   message.textContent =
     "Solicitação enviada. Confira sua caixa de entrada e use o link mais recente.";
 });
+
 document.querySelector("#signup-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   message.textContent = "Criando conta...";
 
-document.querySelector("#show-admin-page").addEventListener("click", async () => {
-  await loadAdminPanel();
-
-  if (!adminPanel.classList.contains("hidden")) {
-    showPage("admin");
-  }
-});
-
-document.querySelector("#back-from-admin").addEventListener("click", () => {
-  showPage("home");
-});
-  
   const fullName = document.querySelector("#signup-name").value.trim();
   const age = Number(document.querySelector("#signup-age").value);
   const username = document.querySelector("#signup-username").value.trim().toLowerCase();
@@ -148,6 +151,7 @@ document.querySelector("#logout-button").addEventListener("click", async () => {
     return;
   }
   adminPanel.classList.add("hidden");
+  document.querySelector("#show-admin-page").classList.add("hidden");
   showPage("login");
 });
 
@@ -156,21 +160,20 @@ async function loadHome() {
 }
 
 async function loadAdminPanel() {
-  document.querySelector("#show-admin-page").classList.add("hidden");
+  const adminButton = document.querySelector("#show-admin-page");
+  adminButton.classList.add("hidden");
   adminPanel.classList.add("hidden");
+
   const { data, error } = await db.rpc("is_current_user_admin");
   if (error) {
     message.textContent = "Não foi possível verificar a permissão de administrador: " + error.message;
     return;
   }
   if (!data) return;
+
   adminPanel.classList.remove("hidden");
-  document.querySelector("#show-admin-page").classList.remove("hidden");
-  await Promise.all([
-  loadAdminExams(),
-  loadAdminUsers(),
-  loadAdminReports()
-]);
+  adminButton.classList.remove("hidden");
+  await Promise.all([loadAdminExams(), loadAdminUsers(), loadAdminReports()]);
 }
 
 async function loadAdminReports() {
@@ -197,34 +200,21 @@ async function loadAdminReports() {
   const scoredReports = reports.filter(
     report => report.score !== null && report.score !== undefined
   );
-
   const feedbacks = reports.filter(
-    report => report.feedback_rating !== null &&
-      report.feedback_rating !== undefined
+    report => report.feedback_rating !== null && report.feedback_rating !== undefined
   );
 
   const averageScore = scoredReports.length
-    ? scoredReports.reduce((sum, report) => sum + Number(report.score), 0) /
-      scoredReports.length
+    ? scoredReports.reduce((sum, report) => sum + Number(report.score), 0) / scoredReports.length
     : null;
-
   const averageRating = feedbacks.length
-    ? feedbacks.reduce((sum, report) => sum + Number(report.feedback_rating), 0) /
-      feedbacks.length
+    ? feedbacks.reduce((sum, report) => sum + Number(report.feedback_rating), 0) / feedbacks.length
     : null;
 
   addStatCard(summary, "Tentativas", String(reports.length));
-  addStatCard(
-    summary,
-    "Média das notas",
-    averageScore === null ? "Sem notas" : `${averageScore.toFixed(2)}%`
-  );
+  addStatCard(summary, "Média das notas", averageScore === null ? "Sem notas" : `${averageScore.toFixed(2)}%`);
   addStatCard(summary, "Feedbacks recebidos", String(feedbacks.length));
-  addStatCard(
-    summary,
-    "Média das avaliações",
-    averageRating === null ? "Sem avaliações" : `${averageRating.toFixed(2)} / 5`
-  );
+  addStatCard(summary, "Média das avaliações", averageRating === null ? "Sem avaliações" : `${averageRating.toFixed(2)} / 5`);
 
   list.replaceChildren();
 
@@ -236,14 +226,10 @@ async function loadAdminReports() {
     title.textContent = report.exam_title || "Prova sem título";
 
     const student = document.createElement("p");
-    student.textContent =
-      `Aluno: ${report.full_name || "Nome não informado"} ` +
-      `(@${report.username || "sem usuário"})`;
+    student.textContent = `Aluno: ${report.full_name || "Nome não informado"} (@${report.username || "sem usuário"})`;
 
     const status = document.createElement("p");
-    status.textContent =
-      `Status: ${report.attempt_status || "indisponível"} · ` +
-      `Nota: ${report.score == null ? "indisponível" : `${Number(report.score).toFixed(2)}%`}`;
+    status.textContent = `Status: ${report.attempt_status || "indisponível"} · Nota: ${report.score == null ? "indisponível" : `${Number(report.score).toFixed(2)}%`}`;
 
     const submitted = document.createElement("p");
     submitted.textContent = report.submitted_at
@@ -251,7 +237,6 @@ async function loadAdminReports() {
       : `Iniciada em: ${new Date(report.started_at).toLocaleString("pt-BR")}`;
 
     item.append(title, student, status, submitted);
-
     const feedback = document.createElement("div");
 
     if (report.feedback_rating == null) {
@@ -283,14 +268,12 @@ async function loadAdminUsers() {
   list.textContent = "Carregando administradores...";
 
   const { data, error } = await db.rpc("admin_list_admins");
-
   if (error) {
     list.textContent = "Não foi possível carregar os administradores: " + error.message;
     return;
   }
 
   list.replaceChildren();
-
   if (!data || data.length === 0) {
     list.textContent = "Nenhum administrador encontrado.";
     return;
@@ -305,10 +288,8 @@ async function loadAdminUsers() {
 
     const name = document.createElement("strong");
     name.textContent = admin.username || "Usuário sem nome";
-
     const details = document.createElement("p");
     details.textContent = admin.full_name || "Nome não informado";
-
     item.append(name, details);
 
     if (admin.user_id !== currentUserId) {
@@ -316,39 +297,28 @@ async function loadAdminUsers() {
       removeButton.type = "button";
       removeButton.className = "secondary-button";
       removeButton.textContent = "Remover administrador";
-
       removeButton.addEventListener("click", async () => {
-        if (!window.confirm(`Remover ${admin.username || "este usuário"} da administração?`)) {
-          return;
-        }
-
+        if (!window.confirm(`Remover ${admin.username || "este usuário"} da administração?`)) return;
         removeButton.disabled = true;
-
-        const { error: removeError } = await db.rpc(
-          "admin_remove_by_username",
-          { target_username: admin.username }
-        );
-
+        const { error: removeError } = await db.rpc("admin_remove_by_username", {
+          target_username: admin.username
+        });
         if (removeError) {
           message.textContent = "Não foi possível remover o administrador: " + removeError.message;
           removeButton.disabled = false;
           return;
         }
-
         message.textContent = "Administrador removido.";
         await loadAdminUsers();
       });
-
       item.append(removeButton);
     }
-
     list.append(item);
   }
 }
 
 document.querySelector("#admin-add-form").addEventListener("submit", async (event) => {
   event.preventDefault();
-
   const input = document.querySelector("#admin-username");
   const button = document.querySelector("#admin-add-button");
   const username = input.value.trim();
@@ -360,18 +330,13 @@ document.querySelector("#admin-add-form").addEventListener("submit", async (even
 
   button.disabled = true;
   message.textContent = "Promovendo usuário...";
-
-  const { error } = await db.rpc("admin_add_by_username", {
-    target_username: username
-  });
-
+  const { error } = await db.rpc("admin_add_by_username", { target_username: username });
   button.disabled = false;
 
   if (error) {
     message.textContent = "Não foi possível promover o usuário: " + error.message;
     return;
   }
-
   input.value = "";
   message.textContent = "Usuário promovido a administrador.";
   await loadAdminUsers();
@@ -494,7 +459,9 @@ function renderHistory() {
   }
 
   const scored = examHistory.filter(a => a.score !== null && a.score !== undefined);
-  const average = scored.length ? scored.reduce((sum, a) => sum + Number(a.score), 0) / scored.length : 0;
+  const average = scored.length
+    ? scored.reduce((sum, a) => sum + Number(a.score), 0) / scored.length
+    : 0;
   addStatCard(overview, "Provas concluídas", String(examHistory.length));
   addStatCard(overview, "Média geral", `${average.toFixed(2)}%`);
 
@@ -577,7 +544,10 @@ function addStatCard(container, label, value) {
 }
 
 function formatAttemptDate(attempt) {
-  return new Date(attempt.submitted_at || attempt.started_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+  return new Date(attempt.submitted_at || attempt.started_at).toLocaleString("pt-BR", {
+    dateStyle: "short",
+    timeStyle: "short"
+  });
 }
 
 async function loadAdminExams() {
