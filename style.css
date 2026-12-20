@@ -310,3 +310,85 @@ select {
 #feedback-form.hidden {
   display: none !important;
 }
+
+#history-section {
+  margin-top: 24px;
+  border-top: 1px solid #ddd;
+  padding-top: 18px;
+}
+
+#history-section h2,
+#history-section h3 {
+  text-align: center;
+}
+
+.history-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+  margin: 16px 0 24px;
+}
+
+.history-stat-card,
+.subject-stat-card,
+.history-item {
+  padding: 14px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+}
+
+.history-stat-card {
+  display: grid;
+  gap: 8px;
+  background: #f7f8fb;
+}
+
+.history-stat-card strong {
+  font-size: 22px;
+}
+
+.subject-stat-card,
+.history-item {
+  margin: 10px 0;
+}
+
+.subject-stat-card h4 {
+  margin: 0 0 6px;
+}
+
+.subject-stat-card p,
+.history-item p {
+  margin-bottom: 0;
+}
+
+.history-heading {
+  margin-top: 24px;
+}
+
+.history-heading label {
+  display: block;
+  margin: 8px 0;
+}
+
+.evolution-row {
+  margin: 12px 0;
+}
+
+.evolution-label {
+  margin-bottom: 5px;
+  font-size: 14px;
+}
+
+.score-track {
+  height: 12px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #e6e8ed;
+}
+
+.score-bar {
+  height: 100%;
+  min-width: 2px;
+  border-radius: 8px;
+  background: #3157c8;
+}
