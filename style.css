@@ -136,3 +136,157 @@ select {
 .hidden {
   display: none !important;
 }
+
+.card {
+  width: min(100%, 900px);
+}
+
+#student-exams,
+#admin-panel,
+#exam-page,
+#result-page {
+  margin-top: 24px;
+  border-top: 1px solid #ddd;
+  padding-top: 18px;
+}
+
+#student-exams h2,
+#admin-panel h2,
+#admin-panel h3 {
+  text-align: center;
+}
+
+.exam-list-item,
+.resume-notice {
+  margin: 12px 0;
+  padding: 16px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+}
+
+.exam-list-item h3 {
+  margin-top: 0;
+}
+
+.exam-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+.exam-header h1 {
+  text-align: left;
+  margin-bottom: 4px;
+}
+
+.exam-timer {
+  min-width: 90px;
+  padding: 10px;
+  border-radius: 8px;
+  background: #f2f4f8;
+  font-size: 22px;
+  font-weight: bold;
+  text-align: center;
+}
+
+#question-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0;
+}
+
+.question-number {
+  width: 42px;
+  height: 42px;
+  margin: 0;
+  padding: 0;
+  color: #333;
+  background: #e6e8ed;
+}
+
+.question-number.current {
+  color: white;
+  background: #3157c8;
+}
+
+.question-number.answered {
+  outline: 2px solid #43a047;
+}
+
+.answer-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 10px 0;
+  padding: 13px;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.answer-option input {
+  width: auto;
+  margin-top: 3px;
+}
+
+.exam-controls {
+  display: flex;
+  gap: 12px;
+}
+
+.exam-controls button {
+  flex: 1;
+}
+
+.submit-button {
+  background: #b83232;
+}
+
+.submit-button:hover {
+  background: #922525;
+}
+
+.result-score {
+  font-size: 24px;
+  font-weight: bold;
+  text-align: center;
+}
+
+.question-card {
+  display: grid;
+  gap: 8px;
+  margin: 18px 0;
+  padding: 14px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+}
+
+.secondary-button {
+  color: #333;
+  background: #e6e8ed;
+}
+
+.secondary-button:hover {
+  background: #d5d9e2;
+}
+
+.exam-list-item p {
+  margin-bottom: 0;
+}
+
+@media (max-width: 600px) {
+  .exam-header {
+    align-items: flex-start;
+  }
+
+  .exam-header h1 {
+    font-size: 22px;
+  }
+
+  .exam-timer {
+    min-width: 76px;
+    font-size: 18px;
+  }
+}
