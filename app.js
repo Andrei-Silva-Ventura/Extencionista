@@ -1,4 +1,4 @@
-const SUPABASE_URL = "Extencionista";
+const SUPABASE_URL = "pqcgqcadbgqeccychsao";
 const SUPABASE_ANON_KEY = "sb_publishable__zXTHhXwNWKVN8rGnKVjLw_GyXeOHTN";
 
 const db = window.supabase.createClient(
