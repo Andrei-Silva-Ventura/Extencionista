@@ -46,7 +46,32 @@ document.querySelector("#back-from-help").addEventListener("click", () => showPa
 document.querySelector("#show-profile").addEventListener("click", () => showPage("profile"));
 document.querySelector("#back-from-profile").addEventListener("click", () => showPage("home"));
 document.querySelector("#back-to-home").addEventListener("click", () => showPage("home"));
+document.querySelector("#resend-confirmation").addEventListener("click", async () => {
+  const email = document.querySelector("#login-email").value.trim();
 
+  if (!email) {
+    message.textContent = "Digite seu e-mail no campo de login primeiro.";
+    return;
+  }
+
+  message.textContent = "Enviando novo e-mail de confirmação...";
+
+  const { error } = await db.auth.resend({
+    type: "signup",
+    email,
+    options: {
+      emailRedirectTo: "https://andrei-silva-ventura.github.io/Extencionista/"
+    }
+  });
+
+  if (error) {
+    message.textContent = "Não foi possível reenviar o e-mail: " + error.message;
+    return;
+  }
+
+  message.textContent =
+    "Solicitação enviada. Confira sua caixa de entrada e use o link mais recente.";
+});
 document.querySelector("#signup-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   message.textContent = "Criando conta...";
