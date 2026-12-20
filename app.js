@@ -24,6 +24,7 @@ let currentQuestionIndex = 0;
 let timerInterval = null;
 let pendingSaves = new Set();
 let submittingExam = false;
+let completedAttemptId = null;
 
 function showPage(page) {
   loginPage.classList.toggle("hidden", page !== "login");
@@ -555,32 +556,46 @@ async function submitExam(timeExpired) {
 
   await Promise.all([...pendingSaves]);
 
-  const { data: score, error } = await db.rpc("submit_exam_attempt", {
-    target_attempt_id: activeAttempt.id
+  const attemptId = activeAttempt.id;
+
+  const { error: submitError } = await db.rpc("submit_exam_attempt", {
+    target_attempt_id: attemptId
   });
 
   submittingExam = false;
   document.querySelector("#submit-exam").disabled = false;
 
-  if (error) {
-    message.textContent = "Não foi possível entregar a prova: " + error.message;
+  if (submitError) {
+    message.textContent =
+      "Não foi possível entregar a prova: " + submitError.message;
+    return;
+  }
+
+  const { data, error: resultError } = await db.rpc(
+    "get_exam_attempt_result",
+    { target_attempt_id: attemptId }
+  );
+
+  if (resultError) {
+    message.textContent =
+      "A prova foi entregue, mas não foi possível carregar o resultado: " +
+      resultError.message;
+    return;
+  }
+
+  const stats = Array.isArray(data) ? data[0] : data;
+
+  if (!stats) {
+    message.textContent = "A prova foi entregue, mas o resultado veio vazio.";
     return;
   }
 
   stopTimer();
 
-  const { data: result, error: resultError } = await db
-    .from("exam_attempts")
-    .select("score, status, submitted_at")
-    .eq("id", activeAttempt.id)
-    .single();
-
-  if (resultError) {
-    message.textContent =
-      "A prova foi enviada, mas não foi possível carregar o resultado: " +
-      resultError.message;
-    return;
-  }
+  const total = Number(stats.total_questions);
+  const correct = Number(stats.correct_answers);
+  const unansweredCount = Number(stats.unanswered_questions);
+  const wrong = total - correct - unansweredCount;
 
   const resultContent = document.querySelector("#result-content");
   resultContent.replaceChildren();
@@ -590,14 +605,37 @@ async function submitExam(timeExpired) {
 
   const scoreText = document.createElement("p");
   scoreText.className = "result-score";
-  scoreText.textContent = `Nota: ${Number(result.score ?? score).toFixed(2)}%`;
+  scoreText.textContent = `Nota: ${Number(stats.score ?? 0).toFixed(2)}%`;
+
+  const summary = document.createElement("ul");
+
+  const totalItem = document.createElement("li");
+  totalItem.textContent = `Questões: ${total}`;
+
+  const correctItem = document.createElement("li");
+  correctItem.textContent = `Acertos: ${correct}`;
+
+  const wrongItem = document.createElement("li");
+  wrongItem.textContent = `Erros: ${wrong}`;
+
+  const unansweredItem = document.createElement("li");
+  unansweredItem.textContent = `Sem resposta: ${unansweredCount}`;
+
+  summary.append(totalItem, correctItem, wrongItem, unansweredItem);
 
   const statusText = document.createElement("p");
-  statusText.textContent = result.status === "expired"
+  statusText.textContent = stats.attempt_status === "expired"
     ? "O tempo terminou e a tentativa foi finalizada."
     : "Prova entregue com sucesso.";
 
-  resultContent.append(examTitle, scoreText, statusText);
+  resultContent.append(examTitle, scoreText, summary, statusText);
+
+  completedAttemptId = attemptId;
+
+  const feedbackForm = document.querySelector("#feedback-form");
+  feedbackForm.reset();
+  feedbackForm.classList.remove("hidden");
+  document.querySelector("#send-feedback").disabled = false;
 
   activeAttempt = null;
   activeQuestions = [];
@@ -605,6 +643,38 @@ async function submitExam(timeExpired) {
 
   showPage("result");
 }
+
+document.querySelector("#feedback-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  if (!completedAttemptId) {
+    message.textContent = "Não foi possível identificar a tentativa da prova.";
+    return;
+  }
+
+  const button = document.querySelector("#send-feedback");
+  button.disabled = true;
+  message.textContent = "Enviando feedback...";
+
+  const rating = Number(document.querySelector("#feedback-rating").value);
+  const comment = document.querySelector("#feedback-comment").value.trim();
+
+  const { error } = await db.from("exam_feedback").insert({
+    attempt_id: completedAttemptId,
+    rating,
+    comment: comment || null
+  });
+
+  button.disabled = false;
+
+  if (error) {
+    message.textContent = "Não foi possível enviar o feedback: " + error.message;
+    return;
+  }
+
+  document.querySelector("#feedback-form").classList.add("hidden");
+  message.textContent = "Feedback enviado. Obrigado!";
+});
 
 document.querySelector("#back-to-home").addEventListener("click", () => {
   showPage("home");
