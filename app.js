@@ -25,6 +25,7 @@ let pendingSaves = new Set();
 let submittingExam = false;
 let completedAttemptId = null;
 let examHistory = [];
+let adminFeedbackReports = [];
 
 function showPage(page) {
   loginPage.classList.toggle("hidden", page !== "login");
@@ -180,7 +181,7 @@ async function loadAdminReports() {
   const list = document.querySelector("#report-list");
   const summary = document.querySelector("#report-summary");
 
-  list.textContent = "Carregando relatórios...";
+  list.textContent = "Carregando feedbacks...";
   summary.replaceChildren();
 
   const { data, error } = await db.rpc("admin_get_exam_reports");
@@ -191,34 +192,64 @@ async function loadAdminReports() {
   }
 
   const reports = data || [];
+  const scoredReports = reports.filter(report => report.score != null);
 
-  if (reports.length === 0) {
-    list.textContent = "Ainda não há tentativas de prova para exibir.";
-    return;
-  }
-
-  const scoredReports = reports.filter(
-    report => report.score !== null && report.score !== undefined
-  );
-  const feedbacks = reports.filter(
-    report => report.feedback_rating !== null && report.feedback_rating !== undefined
+  adminFeedbackReports = reports.filter(
+    report => report.feedback_rating != null
   );
 
   const averageScore = scoredReports.length
-    ? scoredReports.reduce((sum, report) => sum + Number(report.score), 0) / scoredReports.length
+    ? scoredReports.reduce((sum, report) => sum + Number(report.score), 0) /
+      scoredReports.length
     : null;
-  const averageRating = feedbacks.length
-    ? feedbacks.reduce((sum, report) => sum + Number(report.feedback_rating), 0) / feedbacks.length
+
+  const averageRating = adminFeedbackReports.length
+    ? adminFeedbackReports.reduce(
+        (sum, report) => sum + Number(report.feedback_rating), 0
+      ) / adminFeedbackReports.length
     : null;
 
   addStatCard(summary, "Tentativas", String(reports.length));
-  addStatCard(summary, "Média das notas", averageScore === null ? "Sem notas" : `${averageScore.toFixed(2)}%`);
-  addStatCard(summary, "Feedbacks recebidos", String(feedbacks.length));
-  addStatCard(summary, "Média das avaliações", averageRating === null ? "Sem avaliações" : `${averageRating.toFixed(2)} / 5`);
+  addStatCard(
+    summary,
+    "Média das notas",
+    averageScore === null ? "Sem notas" : `${averageScore.toFixed(2)}%`
+  );
+  addStatCard(
+    summary,
+    "Feedbacks recebidos",
+    String(adminFeedbackReports.length)
+  );
+  addStatCard(
+    summary,
+    "Média das avaliações",
+    averageRating === null ? "Sem avaliações" : `${averageRating.toFixed(2)} / 5`
+  );
+
+  renderAdminFeedbacks();
+}
+
+function renderAdminFeedbacks() {
+  const list = document.querySelector("#report-list");
+  const selectedRating =
+    document.querySelector("#feedback-rating-filter").value;
+
+  const feedbacks = selectedRating
+    ? adminFeedbackReports.filter(
+        report => String(report.feedback_rating) === selectedRating
+      )
+    : adminFeedbackReports;
 
   list.replaceChildren();
 
-  for (const report of reports) {
+  if (feedbacks.length === 0) {
+    list.textContent = selectedRating
+      ? "Não há feedbacks com essa avaliação."
+      : "Ainda não há feedbacks enviados.";
+    return;
+  }
+
+  for (const report of feedbacks) {
     const item = document.createElement("article");
     item.className = "exam-list-item";
 
@@ -226,42 +257,31 @@ async function loadAdminReports() {
     title.textContent = report.exam_title || "Prova sem título";
 
     const student = document.createElement("p");
-    student.textContent = `Aluno: ${report.full_name || "Nome não informado"} (@${report.username || "sem usuário"})`;
+    student.textContent =
+      `Aluno: ${report.full_name || "Nome não informado"} ` +
+      `(@${report.username || "sem usuário"})`;
 
-    const status = document.createElement("p");
-    status.textContent = `Status: ${report.attempt_status || "indisponível"} · Nota: ${report.score == null ? "indisponível" : `${Number(report.score).toFixed(2)}%`}`;
+    const rating = document.createElement("p");
+    rating.textContent = `Avaliação: ${report.feedback_rating} de 5`;
 
-    const submitted = document.createElement("p");
-    submitted.textContent = report.submitted_at
-      ? `Entregue em: ${new Date(report.submitted_at).toLocaleString("pt-BR")}`
-      : `Iniciada em: ${new Date(report.started_at).toLocaleString("pt-BR")}`;
+    const comment = document.createElement("p");
+    comment.textContent = report.feedback_comment?.trim()
+      ? `Comentário: ${report.feedback_comment}`
+      : "Sem comentário.";
 
-    item.append(title, student, status, submitted);
-    const feedback = document.createElement("div");
+    const date = document.createElement("p");
+    date.textContent = report.feedback_created_at
+      ? `Enviado em: ${new Date(report.feedback_created_at).toLocaleString("pt-BR")}`
+      : "";
 
-    if (report.feedback_rating == null) {
-      feedback.textContent = "Sem feedback enviado.";
-    } else {
-      const rating = document.createElement("p");
-      rating.textContent = `Avaliação: ${report.feedback_rating} de 5`;
-
-      const comment = document.createElement("p");
-      comment.textContent = report.feedback_comment?.trim()
-        ? `Comentário: ${report.feedback_comment}`
-        : "Sem comentário.";
-
-      const feedbackDate = document.createElement("p");
-      feedbackDate.textContent = report.feedback_created_at
-        ? `Feedback enviado em: ${new Date(report.feedback_created_at).toLocaleString("pt-BR")}`
-        : "";
-
-      feedback.append(rating, comment, feedbackDate);
-    }
-
-    item.append(feedback);
+    item.append(title, student, rating, comment, date);
     list.append(item);
   }
 }
+
+document
+  .querySelector("#feedback-rating-filter")
+  .addEventListener("change", renderAdminFeedbacks);
 
 async function loadAdminUsers() {
   const list = document.querySelector("#admin-list");
@@ -553,31 +573,82 @@ function formatAttemptDate(attempt) {
 async function loadAdminExams() {
   const list = document.querySelector("#admin-exam-list");
   list.textContent = "Carregando provas...";
+
   const { data, error } = await db.from("exams")
     .select("id, title, subject, duration_minutes, status, created_at")
     .order("created_at", { ascending: false });
+
   if (error) {
     list.textContent = "Não foi possível carregar as provas: " + error.message;
     return;
   }
-  if (!data.length) {
+
+  if (!data || data.length === 0) {
     list.textContent = "Ainda não há provas cadastradas.";
     return;
   }
+
   list.replaceChildren();
+
   for (const exam of data) {
-    const item = document.createElement("div");
+    const item = document.createElement("article");
     item.className = "exam-list-item";
+
     const title = document.createElement("strong");
     title.textContent = exam.title;
+
     const details = document.createElement("p");
-    const status = exam.status === "published" ? "Publicada" : exam.status === "draft" ? "Rascunho" : "Arquivada";
-    details.textContent = `${exam.subject} · ${exam.duration_minutes} min · ${status}`;
-    item.append(title, details);
+    const status = exam.status === "published"
+      ? "Publicada"
+      : exam.status === "draft"
+        ? "Rascunho"
+        : "Arquivada";
+
+    details.textContent =
+      `${exam.subject} · ${exam.duration_minutes} min · ${status}`;
+
+    const deleteButton = document.createElement("button");
+    deleteButton.type = "button";
+    deleteButton.className = "secondary-button";
+    deleteButton.textContent = "Excluir prova e dados";
+
+    deleteButton.addEventListener("click", async () => {
+      const confirmed = window.confirm(
+        `Excluir "${exam.title}" permanentemente? ` +
+        "Também serão apagadas todas as tentativas, respostas e feedbacks dessa prova."
+      );
+
+      if (!confirmed) return;
+
+      deleteButton.disabled = true;
+      message.textContent = "Excluindo prova e dados relacionados...";
+
+      const { error: deleteError } = await db.rpc("admin_delete_exam", {
+        target_exam_id: exam.id
+      });
+
+      if (deleteError) {
+        message.textContent =
+          "Não foi possível excluir a prova: " + deleteError.message;
+        deleteButton.disabled = false;
+        return;
+      }
+
+      message.textContent = "Prova e dados relacionados excluídos.";
+
+      await Promise.all([
+        loadAdminExams(),
+        loadAdminReports(),
+        loadPublishedExams(),
+        loadHistory(),
+        loadActiveAttempt()
+      ]);
+    });
+
+    item.append(title, details, deleteButton);
     list.append(item);
   }
 }
-
 async function startExam(examId) {
   message.textContent = "Iniciando prova...";
   const { data, error } = await db.from("exam_attempts").insert({ exam_id: examId }).select("id").single();
