@@ -121,3 +121,7 @@ async function checkSession() {
 }
 
 checkSession();
+
+const { error } = await db.rpc("promote_user_to_admin", {
+  target_email: "email@exemplo.com"
+});
