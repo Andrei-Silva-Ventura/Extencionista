@@ -119,9 +119,3 @@ async function checkSession() {
   const { data } = await db.auth.getSession();
   showPage(data.session ? "home" : "login");
 }
-
-checkSession();
-
-const { error } = await db.rpc("promote_user_to_admin", {
-  target_email: "email@exemplo.com"
-});
