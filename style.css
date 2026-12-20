@@ -290,3 +290,23 @@ select {
     font-size: 18px;
   }
 }
+
+#feedback-form {
+  margin: 24px 0;
+  padding: 18px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+}
+
+#feedback-form h2 {
+  margin-top: 0;
+  text-align: center;
+}
+
+#result-content ul {
+  line-height: 1.8;
+}
+
+#feedback-form.hidden {
+  display: none !important;
+}
