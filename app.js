@@ -9,17 +9,32 @@ const db = window.supabase.createClient(
 const loginPage = document.querySelector("#login-page");
 const signupPage = document.querySelector("#signup-page");
 const homePage = document.querySelector("#home-page");
+const examPage = document.querySelector("#exam-page");
+const resultPage = document.querySelector("#result-page");
 const adminPanel = document.querySelector("#admin-panel");
 const message = document.querySelector("#message");
+
+const questionsContainer = document.querySelector("#questions-container");
+const examForm = document.querySelector("#exam-form");
+
+let activeAttempt = null;
+let activeQuestions = [];
+let selectedAnswers = new Map();
+let currentQuestionIndex = 0;
+let timerInterval = null;
+let pendingSaves = new Set();
+let submittingExam = false;
 
 function showPage(page) {
   loginPage.classList.toggle("hidden", page !== "login");
   signupPage.classList.toggle("hidden", page !== "signup");
   homePage.classList.toggle("hidden", page !== "home");
+  examPage.classList.toggle("hidden", page !== "exam");
+  resultPage.classList.toggle("hidden", page !== "result");
   message.textContent = "";
 
   if (page === "home") {
-    loadAdminPanel();
+    loadHome();
   }
 }
 
@@ -96,6 +111,8 @@ document.querySelector("#login-form").addEventListener("submit", async (event) =
 });
 
 document.querySelector("#logout-button").addEventListener("click", async () => {
+  stopTimer();
+
   const { error } = await db.auth.signOut();
 
   if (error) {
@@ -106,6 +123,14 @@ document.querySelector("#logout-button").addEventListener("click", async () => {
   adminPanel.classList.add("hidden");
   showPage("login");
 });
+
+async function loadHome() {
+  await Promise.all([
+    loadAdminPanel(),
+    loadPublishedExams(),
+    loadActiveAttempt()
+  ]);
+}
 
 async function loadAdminPanel() {
   adminPanel.classList.add("hidden");
@@ -124,6 +149,94 @@ async function loadAdminPanel() {
 
   adminPanel.classList.remove("hidden");
   await loadAdminExams();
+}
+
+async function loadPublishedExams() {
+  const list = document.querySelector("#published-exam-list");
+  list.textContent = "Carregando provas...";
+
+  const { data, error } = await db
+    .from("exams")
+    .select("id, title, subject, description, duration_minutes")
+    .eq("status", "published")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    list.textContent = "Não foi possível carregar as provas: " + error.message;
+    return;
+  }
+
+  if (!data.length) {
+    list.textContent = "Ainda não há provas publicadas.";
+    return;
+  }
+
+  list.replaceChildren();
+
+  for (const exam of data) {
+    const card = document.createElement("article");
+    card.className = "exam-list-item";
+
+    const title = document.createElement("h3");
+    title.textContent = exam.title;
+
+    const details = document.createElement("p");
+    details.textContent = `${exam.subject} · ${exam.duration_minutes} min`;
+
+    card.append(title, details);
+
+    if (exam.description) {
+      const description = document.createElement("p");
+      description.textContent = exam.description;
+      card.append(description);
+    }
+
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = "Começar prova";
+    button.addEventListener("click", () => startExam(exam.id));
+
+    card.append(button);
+    list.append(card);
+  }
+}
+
+async function loadActiveAttempt() {
+  const area = document.querySelector("#resume-area");
+  area.replaceChildren();
+
+  const { data, error } = await db
+    .from("exam_attempts")
+    .select("id, exam_id, started_at")
+    .eq("status", "in_progress")
+    .order("started_at", { ascending: false })
+    .limit(1);
+
+  if (error) {
+    message.textContent =
+      "Não foi possível verificar provas em andamento: " + error.message;
+    return;
+  }
+
+  if (!data.length) {
+    return;
+  }
+
+  const attempt = data[0];
+
+  const notice = document.createElement("div");
+  notice.className = "resume-notice";
+
+  const text = document.createElement("p");
+  text.textContent = "Você tem uma prova em andamento.";
+
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = "Continuar prova";
+  button.addEventListener("click", () => openAttempt(attempt.id));
+
+  notice.append(text, button);
+  area.append(notice);
 }
 
 async function loadAdminExams() {
@@ -165,8 +278,337 @@ async function loadAdminExams() {
   }
 }
 
-const questionsContainer = document.querySelector("#questions-container");
-const examForm = document.querySelector("#exam-form");
+async function startExam(examId) {
+  message.textContent = "Iniciando prova...";
+
+  const { data, error } = await db
+    .from("exam_attempts")
+    .insert({ exam_id: examId })
+    .select("id")
+    .single();
+
+  if (error) {
+    message.textContent = "Não foi possível iniciar a prova: " + error.message;
+    return;
+  }
+
+  await openAttempt(data.id);
+}
+
+async function openAttempt(attemptId) {
+  message.textContent = "Carregando prova...";
+
+  const { data: attempt, error: attemptError } = await db
+    .from("exam_attempts")
+    .select("id, exam_id, started_at, status")
+    .eq("id", attemptId)
+    .single();
+
+  if (attemptError) {
+    message.textContent = "Não foi possível abrir a tentativa: " + attemptError.message;
+    return;
+  }
+
+  if (attempt.status !== "in_progress") {
+    message.textContent = "Esta tentativa já foi finalizada.";
+    return;
+  }
+
+  const { data: exam, error: examError } = await db
+    .from("exams")
+    .select("id, title, subject, duration_minutes")
+    .eq("id", attempt.exam_id)
+    .single();
+
+  if (examError) {
+    message.textContent = "Não foi possível carregar os dados da prova: " + examError.message;
+    return;
+  }
+
+  const { data: questions, error: questionsError } = await db
+    .from("questions")
+    .select("id, question_text, position")
+    .eq("exam_id", exam.id)
+    .order("position");
+
+  if (questionsError) {
+    message.textContent = "Não foi possível carregar as questões: " + questionsError.message;
+    return;
+  }
+
+  if (!questions.length) {
+    message.textContent = "Esta prova ainda não tem questões.";
+    return;
+  }
+
+  const questionIds = questions.map(question => question.id);
+
+  const { data: options, error: optionsError } = await db
+    .from("question_options")
+    .select("id, question_id, option_text, position")
+    .in("question_id", questionIds)
+    .order("position");
+
+  if (optionsError) {
+    message.textContent = "Não foi possível carregar as alternativas: " + optionsError.message;
+    return;
+  }
+
+  const { data: savedAnswers, error: answersError } = await db
+    .from("attempt_answers")
+    .select("question_id, selected_option_id")
+    .eq("attempt_id", attempt.id);
+
+  if (answersError) {
+    message.textContent = "Não foi possível carregar suas respostas: " + answersError.message;
+    return;
+  }
+
+  activeAttempt = { ...attempt, exam };
+  activeQuestions = questions.map(question => ({
+    ...question,
+    options: options
+      .filter(option => option.question_id === question.id)
+      .sort((a, b) => a.position - b.position)
+  }));
+
+  selectedAnswers = new Map(
+    savedAnswers.map(answer => [answer.question_id, answer.selected_option_id])
+  );
+  currentQuestionIndex = 0;
+
+  document.querySelector("#active-exam-title").textContent = exam.title;
+  document.querySelector("#active-exam-subject").textContent = exam.subject;
+
+  showPage("exam");
+  renderQuestion();
+  startTimer();
+}
+
+function renderQuestion() {
+  const question = activeQuestions[currentQuestionIndex];
+  const container = document.querySelector("#current-question");
+  const navigation = document.querySelector("#question-navigation");
+
+  container.replaceChildren();
+  navigation.replaceChildren();
+
+  document.querySelector("#question-progress").textContent =
+    `Questão ${currentQuestionIndex + 1} de ${activeQuestions.length}`;
+
+  const heading = document.createElement("h2");
+  heading.textContent = question.question_text;
+  container.append(heading);
+
+  for (const option of question.options) {
+    const label = document.createElement("label");
+    label.className = "answer-option";
+
+    const radio = document.createElement("input");
+    radio.type = "radio";
+    radio.name = "question-answer";
+    radio.value = option.id;
+    radio.checked = selectedAnswers.get(question.id) === option.id;
+
+    radio.addEventListener("change", () => {
+      selectedAnswers.set(question.id, option.id);
+      saveAnswer(question.id, option.id);
+    });
+
+    const text = document.createElement("span");
+    text.textContent = option.option_text;
+
+    label.append(radio, text);
+    container.append(label);
+  }
+
+  activeQuestions.forEach((item, index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "question-number";
+    button.textContent = String(index + 1);
+
+    if (selectedAnswers.has(item.id)) {
+      button.classList.add("answered");
+    }
+
+    if (index === currentQuestionIndex) {
+      button.classList.add("current");
+    }
+
+    button.addEventListener("click", () => {
+      currentQuestionIndex = index;
+      renderQuestion();
+    });
+
+    navigation.append(button);
+  });
+
+  document.querySelector("#previous-question").disabled =
+    currentQuestionIndex === 0;
+
+  document.querySelector("#next-question").textContent =
+    currentQuestionIndex === activeQuestions.length - 1
+      ? "Última questão"
+      : "Próxima";
+}
+
+function saveAnswer(questionId, optionId) {
+  const savePromise = (async () => {
+    const { error } = await db
+      .from("attempt_answers")
+      .upsert(
+        {
+          attempt_id: activeAttempt.id,
+          question_id: questionId,
+          selected_option_id: optionId
+        },
+        { onConflict: "attempt_id,question_id" }
+      );
+
+    if (error) {
+      message.textContent = "Não foi possível salvar a resposta: " + error.message;
+      return;
+    }
+
+    renderQuestion();
+    message.textContent = "Resposta salva.";
+  })();
+
+  pendingSaves.add(savePromise);
+  savePromise.finally(() => pendingSaves.delete(savePromise));
+}
+
+document.querySelector("#previous-question").addEventListener("click", () => {
+  if (currentQuestionIndex > 0) {
+    currentQuestionIndex -= 1;
+    renderQuestion();
+  }
+});
+
+document.querySelector("#next-question").addEventListener("click", () => {
+  if (currentQuestionIndex < activeQuestions.length - 1) {
+    currentQuestionIndex += 1;
+    renderQuestion();
+  }
+});
+
+function startTimer() {
+  stopTimer();
+
+  const timer = document.querySelector("#exam-timer");
+  const endTime =
+    new Date(activeAttempt.started_at).getTime() +
+    activeAttempt.exam.duration_minutes * 60 * 1000;
+
+  const update = async () => {
+    const remaining = Math.max(0, Math.floor((endTime - Date.now()) / 1000));
+    const minutes = Math.floor(remaining / 60);
+    const seconds = remaining % 60;
+
+    timer.textContent =
+      `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+
+    if (remaining <= 0) {
+      stopTimer();
+      await submitExam(true);
+    }
+  };
+
+  update();
+  timerInterval = setInterval(update, 1000);
+}
+
+function stopTimer() {
+  if (timerInterval) {
+    clearInterval(timerInterval);
+    timerInterval = null;
+  }
+}
+
+document.querySelector("#submit-exam").addEventListener("click", async () => {
+  await submitExam(false);
+});
+
+async function submitExam(timeExpired) {
+  if (!activeAttempt || submittingExam) {
+    return;
+  }
+
+  if (!timeExpired) {
+    const unanswered = activeQuestions.filter(
+      question => !selectedAnswers.has(question.id)
+    ).length;
+
+    const confirmation = unanswered
+      ? `Você ainda não respondeu ${unanswered} questão(ões). Entregar mesmo assim?`
+      : "Deseja entregar a prova agora?";
+
+    if (!window.confirm(confirmation)) {
+      return;
+    }
+  }
+
+  submittingExam = true;
+  document.querySelector("#submit-exam").disabled = true;
+  message.textContent = "Salvando respostas e calculando o resultado...";
+
+  await Promise.all([...pendingSaves]);
+
+  const { data: score, error } = await db.rpc("submit_exam_attempt", {
+    target_attempt_id: activeAttempt.id
+  });
+
+  submittingExam = false;
+  document.querySelector("#submit-exam").disabled = false;
+
+  if (error) {
+    message.textContent = "Não foi possível entregar a prova: " + error.message;
+    return;
+  }
+
+  stopTimer();
+
+  const { data: result, error: resultError } = await db
+    .from("exam_attempts")
+    .select("score, status, submitted_at")
+    .eq("id", activeAttempt.id)
+    .single();
+
+  if (resultError) {
+    message.textContent =
+      "A prova foi enviada, mas não foi possível carregar o resultado: " +
+      resultError.message;
+    return;
+  }
+
+  const resultContent = document.querySelector("#result-content");
+  resultContent.replaceChildren();
+
+  const examTitle = document.createElement("h2");
+  examTitle.textContent = activeAttempt.exam.title;
+
+  const scoreText = document.createElement("p");
+  scoreText.className = "result-score";
+  scoreText.textContent = `Nota: ${Number(result.score ?? score).toFixed(2)}%`;
+
+  const statusText = document.createElement("p");
+  statusText.textContent = result.status === "expired"
+    ? "O tempo terminou e a tentativa foi finalizada."
+    : "Prova entregue com sucesso.";
+
+  resultContent.append(examTitle, scoreText, statusText);
+
+  activeAttempt = null;
+  activeQuestions = [];
+  selectedAnswers.clear();
+
+  showPage("result");
+}
+
+document.querySelector("#back-to-home").addEventListener("click", () => {
+  showPage("home");
+});
 
 function addQuestion() {
   const card = document.createElement("fieldset");
@@ -199,6 +641,7 @@ function addQuestion() {
 
 document.querySelector("#show-exam-form").addEventListener("click", () => {
   examForm.classList.remove("hidden");
+
   if (!questionsContainer.children.length) {
     addQuestion();
   }
@@ -278,7 +721,11 @@ examForm.addEventListener("submit", async (event) => {
   questionsContainer.replaceChildren();
   examForm.classList.add("hidden");
   message.textContent = `Prova criada com sucesso. Número da prova: ${data}`;
-  await loadAdminExams();
+
+  await Promise.all([
+    loadAdminExams(),
+    loadPublishedExams()
+  ]);
 });
 
 async function checkSession() {
