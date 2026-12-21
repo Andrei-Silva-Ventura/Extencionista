@@ -607,6 +607,44 @@ async function loadAdminExams() {
     details.textContent =
       `${exam.subject} · ${exam.duration_minutes} min · ${status}`;
 
+    item.append(title, details);
+
+    if (exam.status === "draft") {
+      const publishButton = document.createElement("button");
+      publishButton.type = "button";
+      publishButton.textContent = "Publicar prova";
+
+      publishButton.addEventListener("click", async () => {
+        const confirmed = window.confirm(
+          `Publicar "${exam.title}" para que os alunos possam realizá-la?`
+        );
+
+        if (!confirmed) return;
+
+        publishButton.disabled = true;
+        message.textContent = "Publicando prova...";
+
+        const { error: publishError } = await db.rpc("admin_publish_exam", {
+          target_exam_id: exam.id
+        });
+
+        if (publishError) {
+          message.textContent =
+            "Não foi possível publicar a prova: " + publishError.message;
+          publishButton.disabled = false;
+          return;
+        }
+
+        message.textContent = "Prova publicada.";
+        await Promise.all([
+          loadAdminExams(),
+          loadPublishedExams()
+        ]);
+      });
+
+      item.append(publishButton);
+    }
+
     const deleteButton = document.createElement("button");
     deleteButton.type = "button";
     deleteButton.className = "secondary-button";
@@ -645,7 +683,7 @@ async function loadAdminExams() {
       ]);
     });
 
-    item.append(title, details, deleteButton);
+    item.append(deleteButton);
     list.append(item);
   }
 }
