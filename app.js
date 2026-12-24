@@ -106,12 +106,32 @@ document.querySelector("#signup-form").addEventListener("submit", async (event) 
     return;
   }
 
-  const { data, error } = await db.auth.signUp({ email, password });
-  if (error) {
-    message.textContent = error.message;
-    return;
+ const { data, error } = await db.auth.signUp({
+  email,
+  password,
+  options: {
+    data: {
+      username,
+      full_name: fullName,
+      age
+    },
+    emailRedirectTo: "https://andrei-silva-ventura.github.io/Extencionista/"
   }
+});
 
+if (error) {
+  message.textContent = error.message;
+  return;
+}
+
+if (data.session) {
+  await db.auth.signOut();
+}
+
+document.querySelector("#signup-form").reset();
+showPage("login");
+message.textContent =
+  "Conta criada. Se o Supabase pedir confirmação por e-mail, confirme antes de entrar.";
   if (data.session && data.user) {
     const { error: profileError } = await db.from("profiles").insert({
       id: data.user.id,
