@@ -702,8 +702,8 @@ button:disabled {
     display: flex;
     flex-direction: column;
     justify-content: center;
-    width: 500px;
-    min-height: 800px;
+    width: 350px;
+    min-height: 600px;
     padding: 72px 54px;
     border: 3px solid rgba(255, 255, 255, 0.9);
     border-radius: 48px;
