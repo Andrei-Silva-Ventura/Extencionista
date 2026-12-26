@@ -704,7 +704,7 @@ button:disabled {
     justify-content: center;
     width: 350px;
     min-height: 600px;
-    padding: 72px 54px;
+    padding: 52px 34px;
     border: 3px solid rgba(255, 255, 255, 0.9);
     border-radius: 48px;
     box-shadow: 0 54px 126px rgba(25, 48, 82, 0.14);
