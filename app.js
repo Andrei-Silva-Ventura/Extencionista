@@ -154,13 +154,30 @@ message.textContent =
 document.querySelector("#login-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   message.textContent = "Entrando...";
+
   const email = document.querySelector("#login-email").value.trim();
   const password = document.querySelector("#login-password").value;
+
   const { error } = await db.auth.signInWithPassword({ email, password });
+
   if (error) {
+    const errorCode = String(error.code || "").toLowerCase();
+    const errorMessage = String(error.message || "").toLowerCase();
+
+    if (
+      errorCode === "email_not_confirmed" ||
+      errorMessage.includes("email not confirmed")
+    ) {
+      message.textContent =
+        "Você precisa confirmar seu e-mail antes de entrar. " +
+        "Abra a mensagem de confirmação ou clique em “Reenviar e-mail de confirmação”.";
+      return;
+    }
+
     message.textContent = "Não foi possível entrar. Confira seu e-mail e senha.";
     return;
   }
+
   showPage("home");
 });
 
